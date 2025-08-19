@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gigamon RPS - Battle for Coins</title>
+    <script>
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'styles.css?v=' + new Date().getTime();
+      document.head.appendChild(link);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.8.0/dist/web3.min.js"></script>
+    <script src="./myABI.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Splash Screen -->
+        <div id="splashScreen" class="splash-screen" style="
+          position: fixed;
+          top: 0; left: 0; width: 100vw; height: 100vh;
+          background-color: rgba(0, 0, 0, 0.25);
+          display: flex; justify-content: center; align-items: center;
+          z-index: 9999;
+        ">
+            <div class="splash-content">
+                <img src="splash.png" alt="Gigamon RPS Battle Arena" class="splash-logo">
+                <div class="splash-text">Loading Battle Arena...</div>
+                <div class="loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="game-title">
+                    <img src="banner.png" alt="Gigamon RPS Battle Arena" class="header-banner">
+                </div>
+                <div class="user-info" id="userInfo" style="display: none;">
+                    <div class="balance-display">
+                        <i class="fas fa-coins"></i>
+                        <span id="userBalance">0</span> MATIC
+                    </div>
+                    <div class="address-display">
+                        <i class="fas fa-wallet"></i>
+                        <span id="userAddress">Not Connected</span>
+                    </div>
+                    <button class="btn btn-secondary" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Login Section -->
+            <section id="loginSection" class="login-section">
+                <div class="login-card">
+                    <h2>Enter the Battle Arena</h2>
+                    <p>Create your trainer account to start battling!</p>
+                    <div class="login-form">
+                        <input type="text" id="username" placeholder="Choose a username" class="input-field">
+                        <input type="password" id="password" placeholder="Create a password" class="input-field">
+                        <input type="password" id="confirmPassword" placeholder="Confirm your password" class="input-field">
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="recoveryAgreement" class="checkbox">
+                            <label for="recoveryAgreement" class="checkbox-label">
+                                I understand there is no password recovery. If I lose my credentials, I lose access to my wallet and funds.
+                            </label>
+                        </div>
+                        <button onclick="connectWallet()" class="btn btn-primary">
+                            <i class="fas fa-user-plus"></i> Create Trainer Account
+                        </button>
+                        <div class="login-switch">
+                            <a href="#" onclick="toggleLoginMode()">Already have an account? Login here</a>
+                        </div>
+                    </div>
+                    <div class="warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Your wallet is generated from your username and password. Keep them safe!
+                    </div>
+                </div>
+            </section>
+
+            <!-- Game Dashboard -->
+            <section id="gameSection" class="game-section" style="display: none;">
+
+                <!-- Action Buttons -->
+                <div class="action-bar">
+                    <button onclick="showDepositModal()" class="btn btn-success">
+                        <i class="fas fa-wallet"></i> Add MATIC
+                    </button>
+                    <button onclick="showWithdrawModal()" class="btn btn-warning">
+                        <i class="fas fa-minus"></i> Withdraw
+                    </button>
+                    <button onclick="showCharacterModal()" class="btn btn-info">
+                        <i class="fas fa-user"></i> Select Character
+                    </button>
+                    <button onclick="showCreateChallengeModal()" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Create Challenge
+                    </button>
+                    <button onclick="refreshChallenges()" class="btn btn-secondary">
+                        <i class="fas fa-sync"></i> Refresh
+                    </button>
+                </div>
+
+                <!-- Character Selection -->
+                <div class="character-section" id="characterSection">
+                    <h3>Your Gigamon</h3>
+                    <div class="character-display" id="characterDisplay">
+                        <img src="pusser.png" alt="Pusser" class="selected-character-image">
+                        <span>Pusser (Default)</span>
+                    </div>
+                </div>
+
+                <!-- Open Challenges -->
+                <div class="challenges-section">
+                    <h3>Open Challenges</h3>
+                    <div class="challenges-grid" id="challengesList">
+                        <div class="loading">Loading challenges...</div>
+                    </div>
+                </div>
+
+                <!-- User's Challenges -->
+                <div class="my-challenges-section">
+                    <h3>My Challenges</h3>
+                    <div class="challenges-grid" id="myChallengesList">
+                        <div class="no-challenges">No active challenges</div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- Modals -->
+        <div id="modalOverlay" class="modal-overlay" style="display: none;">
+
+            <!-- Deposit Modal -->
+            <div id="depositModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Deposit MATIC</h3>
+                    <p>Choose how you want to add MATIC:</p>
+
+                    <div class="deposit-options">
+                        <div class="deposit-option" onclick="showWalletDeposit()">
+                            <i class="fas fa-wallet"></i>
+                            <h4>Receive to Wallet</h4>
+                            <p>Get your wallet address to receive MATIC from external sources</p>
+                        </div>
+                        <div class="deposit-option" onclick="showGameDeposit()">
+                            <i class="fas fa-gamepad"></i>
+                            <h4>Move to Game Platform</h4>
+                            <p>Transfer MATIC from your wallet to the game contract for betting</p>
+                        </div>
+                    </div>
+
+                    <div class="modal-buttons">
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Wallet Deposit Modal -->
+            <div id="walletDepositModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Receive MATIC to Wallet</h3>
+                    <p>Send MATIC to your wallet address:</p>
+                    <div class="address-copy-container">
+                        <input type="text" id="walletAddressDisplay" readonly class="input-field address-input">
+                        <button onclick="copyAddress()" class="btn btn-info">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                    <div class="deposit-info">
+                        <p><i class="fas fa-info-circle"></i> After receiving MATIC, it will appear in your wallet balance.</p>
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="updateBalance()" class="btn btn-primary">Refresh Balance</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Close</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Deposit Modal -->
+            <div id="gameDepositModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Move MATIC to Game Platform</h3>
+                    <p>Transfer MATIC from your wallet to the game contract:</p>
+                    <input type="number" id="gameDepositAmount" placeholder="Amount in MATIC" class="input-field" step="0.001" min="0">
+                    <div class="balance-info">
+                        <p>Wallet Balance: <span id="walletBalanceDisplay">0</span> MATIC</p>
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="depositToGame()" class="btn btn-primary">Deposit to Game</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Withdraw Modal -->
+            <div id="withdrawModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Withdraw MATIC</h3>
+                    <p>Choose withdrawal option:</p>
+
+                    <div class="withdraw-options">
+                        <div class="withdraw-option" onclick="showGameWithdraw()">
+                            <i class="fas fa-gamepad"></i>
+                            <h4>From Game Platform</h4>
+                            <p>Move MATIC from game contract back to your wallet</p>
+                        </div>
+                        <div class="withdraw-option" onclick="showExternalWithdraw()">
+                            <i class="fas fa-paper-plane"></i>
+                            <h4>Send to External Address</h4>
+                            <p>Send MATIC from your wallet to another address</p>
+                        </div>
+                    </div>
+
+                    <div class="modal-buttons">
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Withdraw Modal -->
+            <div id="gameWithdrawModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Withdraw from Game Platform</h3>
+                    <p>Move MATIC from game contract to your wallet:</p>
+                    <input type="number" id="gameWithdrawAmount" placeholder="Amount in MATIC" class="input-field" step="0.001" min="0">
+                    <div class="balance-info">
+                        <p>Game Balance: <span id="gameBalanceDisplay">0</span> MATIC</p>
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="withdrawFromGame()" class="btn btn-primary">Withdraw from Game</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- External Withdraw Modal -->
+            <div id="externalWithdrawModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Send MATIC to External Address</h3>
+                    <input type="text" id="externalAddress" placeholder="Recipient address (0x...)" class="input-field">
+                    <input type="number" id="externalAmount" placeholder="Amount in MATIC" class="input-field" step="0.001" min="0">
+                    <div class="balance-info">
+                        <p>Wallet Balance: <span id="walletBalanceDisplay2">0</span> MATIC</p>
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="sendToExternal()" class="btn btn-primary">Send MATIC</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Character Selection Modal -->
+            <div id="characterModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Choose Your Gigamon</h3>
+                    <div class="character-grid" id="characterGrid">
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Create Challenge Modal -->
+            <div id="createChallengeModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Create Challenge</h3>
+                    <input type="text" id="challengerAddress" placeholder="Challenger Address (leave empty for public)" class="input-field">
+                    <input type="number" id="hostAmount" placeholder="Your bet amount (MATIC)" step="0.001" class="input-field">
+                    <input type="number" id="challengerAmount" placeholder="Challenger bet amount (MATIC)" step="0.001" class="input-field">
+                    <select id="timeLimit" class="input-field">
+                        <option value="600">10 minutes</option>
+                        <option value="1800">30 minutes</option>
+                        <option value="3600">1 hour</option>
+                    </select>
+                    <select id="offerExpiration" class="input-field">
+                        <option value="3600">1 hour</option>
+                        <option value="86400">1 day</option>
+                        <option value="604800">1 week</option>
+                    </select>
+                    <div class="modal-buttons">
+                        <button onclick="createChallenge()" class="btn btn-primary">Create Challenge</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Simple Confirm Modal -->
+            <div id="confirmModal" class="modal" style="display: none;">
+                <div class="modal-content">
+                    <button class="modal-close" onclick="closeModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3 id="confirmTitle">Confirm</h3>
+                    <p id="confirmMessage">Are you sure?</p>
+                    <div class="modal-buttons">
+                        <button id="confirmYes" class="btn btn-primary">Yes</button>
+                        <button onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Game Modal -->
+            <div id="gameModal" class="modal" style="display: none;">
+                <div class="modal-content game-modal">
+                    <button class="modal-close" onclick="closeGameModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <h3>Gigamon Battle</h3>
+                    <div id="gameContent">
+                        <!-- Battle Arena -->
+                        <div class="battle-arena" id="battleArena" style="display: none;">
+                            <div class="arena-fighter arena-host">
+                                <img id="hostCharacterImage" src="" alt="" class="arena-character-image">
+                                <div class="character-name" id="hostCharacterName"></div>
+                                <div class="hp-bar">
+                                    <div class="hp-fill" id="hostHpFill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="arena-center">
+                                <span class="arena-vs">VS</span>
+                            </div>
+                            <div class="arena-fighter arena-challenger">
+                                <img id="challengerCharacterImage" src="" alt="" class="arena-character-image">
+                                <div class="character-name" id="challengerCharacterName"></div>
+                                <div class="hp-bar">
+                                    <div class="hp-fill" id="challengerHpFill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="game-status" id="gameStatus">Waiting for moves...</div>
+                        <div class="move-selection" id="moveSelection">
+                            <h4>Choose your move:</h4>
+                            <div class="moves-grid" id="movesGrid">
+                                <!-- Character-specific moves will be loaded here -->
+                            </div>
+                            <button onclick="submitMove()" class="btn btn-primary">Submit Move</button>
+                        </div>
+                        <div class="waiting-section" id="waitingSection" style="display: none;">
+                            <div class="waiting-animation">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                <p>Waiting for opponent...</p>
+                            </div>
+                        </div>
+                        <div class="result-section" id="resultSection" style="display: none;">
+                            <div class="battle-result">
+                                <h4 id="resultTitle">Battle Result</h4>
+                                <div class="moves-comparison">
+                                    <div class="player-move">
+                                        <span>You: <strong id="yourMove">-</strong></span>
+                                    </div>
+                                    <div class="vs">VS</div>
+                                    <div class="opponent-move">
+                                        <span>Opponent: <strong id="opponentMove">-</strong></span>
+                                    </div>
+                                </div>
+                                <div class="result-message" id="resultMessage">-</div>
+                                <div class="taunt-message" id="tauntMessage"></div>
+                            </div>
+                            <div class="next-round-options">
+                                <button onclick="proposeRematch()" class="btn btn-primary">Another Round</button>
+                                <button onclick="fleeGame()" class="btn btn-warning">Flee</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="game-footer" id="gameFooter">
+                        <div class="game-stage" id="gameStage">Initializing...</div>
+                        <div class="game-timers" id="gameTimers">
+                            <div class="timer">Round: <span id="roundTimer">--</span></div>
+                        </div>
+                    </div>
+                    <div class="modal-buttons">
+                        <button onclick="closeGameModal()" class="btn btn-secondary">Close</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+            <div class="spinner"></div>
+            <div class="loading-text" id="loading-text">Processing transaction...</div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="toast-container"></div>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            document.getElementById('splashScreen').style.display = 'none';
+        }, 2000);
+        // Global variables
+        let web3;
+        let contract;
+        let userAccount;
+        let userBalance = 0;
+        let currentGame = null;
+        let selectedMove = null;
+        let selectedSalt = null;
+        let gamePollingInterval = null;
+        let gameTimerInterval = null;
+        let waitingForRematch = false;
+        let checkedHP = false;
+
+        // Contract configuration
+        const CONTRACT_ADDRESS = '0xfe8f06a4435551c1ab93af0B12D12f4873114a09';
+        const POLYGON_RPC = 'https://polygon-rpc.com';
+        var gasAmount = 0;
+
+        // Contract ABI (from the Solidity contract)
+        const CONTRACT_ABI = myContractABI;
+
+        // Character names mapping
+        const CHARACTER_NAMES = {
+            0: 'Pusser',
+            1: 'Bird', 
+            2: 'Simpo',
+            3: 'Chadzard',
+            4: 'Underwearheadpantsman',
+            5: 'Betamon'
+        };
+
+        const CHARACTER_IMAGES = {
+            0: 'pusser.png',
+            1: 'bird.png',
+            2: 'simpo.png', 
+            3: 'chadzard.png',
+            4: 'underwearheadpantsman.png',
+            5: 'betamon.png'
+        };
+
+        function shrinkTextToFit(element, maxWidth = 150, minFontSize = 8) {
+            let fontSize = parseInt(window.getComputedStyle(element).fontSize);
+
+            while (element.offsetWidth > maxWidth && fontSize > minFontSize) {
+                fontSize--;
+                element.style.fontSize = fontSize + 'px';
+            }
+        }
+
+        const labelsToResize = [];
+        function populateCharacterGrid() {
+            const container = document.getElementById('characterGrid');
+            container.innerHTML = ''; // Clear existing            
+
+            Object.entries(CHARACTER_NAMES).forEach(([id, name]) => {
+                const image = CHARACTER_IMAGES[id];
+
+                const option = document.createElement('div');
+                option.className = 'character-option';
+                option.onclick = () => selectCharacter(id);
+
+                const img = document.createElement('img');
+                img.src = image;
+                img.alt = name;
+                img.className = 'character-image';
+
+                const label = document.createElement('span');
+                label.id = name;
+                label.textContent = name;
+                label.style.display = 'inline-block';
+                label.style.maxWidth = '200px';
+                label.style.whiteSpace = 'nowrap';
+                label.style.overflow = 'hidden';
+                label.style.fontSize = '16px';
+
+                option.appendChild(img);
+                option.appendChild(document.createElement('br'));
+                option.appendChild(label);
+                container.appendChild(option);
+
+                labelsToResize.push(label);
+            });
+        }
+        populateCharacterGrid();
+        // Character-specific attacks (maps to rock/paper/scissors)
+        const CHARACTER_ATTACKS = {
+            0: { // Pusser
+                1: { name: 'Cat Paw', icon: 'fas fa-paw' },
+                2: { name: 'Purr Pounce', icon: 'fas fa-cat' },
+                3: { name: 'Zap Bolt', icon: 'fas fa-bolt' }
+            },
+            1: { // Bird
+                1: { name: 'Squaww', icon: 'fab fa-twitter' },
+                2: { name: 'Flap Attack', icon: 'fas fa-dove' },
+                3: { name: 'Ice Bolt', icon: 'fas fa-snowflake' }
+            },
+            2: { // Simpo
+                1: { name: 'Pimp Swipe', icon: 'fas fa-magic' },
+                2: { name: 'Water Hose', icon: 'fas fa-tint' },
+                3: { name: 'Turtle Shell', icon: 'fas fa-shield-alt' }
+            },
+            3: { // Chadzard
+                1: { name: 'Gigachad', icon: 'fas fa-female' },
+                2: { name: 'Fire Breath', icon: 'fas fa-fire' },
+                3: { name: 'Based', icon: 'fas fa-shoe-prints' }
+            },
+            4: { // Underwearheadpantsman
+                1: { name: 'Flying Inca', icon: 'fas fa-feather-alt' },
+                2: { name: 'Rubber Duck', icon: 'fas fa-bath' },
+                3: { name: 'Flashing', icon: 'fas fa-eye-slash' }
+            },
+            5: { // Betamon
+                1: { name: 'Boredom', icon: 'fas fa-meh' },
+                2: { name: 'Staring Contest', icon: 'fas fa-eye' },
+                3: { name: 'Nudge', icon: 'fas fa-hand-point-right' }
+            }
+        };
+
+        // Character taunts
+        const CHARACTER_TAUNTS = {
+            0: [ // Pusser
+                'Purr-fectly outplayed!',
+                'The meower of love conquers all!',
+                'Meow-velous victory!',
+                'You got cat-astrophically beaten!',
+                'I\'m feline good about this win!'
+            ],
+            1: [ // Bird
+                'Tweet tweet! Better luck next time!',
+                'My wings carry me to victory!',
+                'You\'ve been bird-brained!',
+                'Soaring above your abilities!',
+                'That was ice cold, just like my bolts!'
+            ],
+            2: [ // Simpo
+                'Making waves with this victory!',
+                'Shell-shocked by my skills?',
+                'Water you going to do now?',
+                'I may be a simpo but I am also a pimpo!',
+                'Splash! Another win for me!'
+            ],
+            3: [ // Chadzard
+                'Based and victory-pilled!',
+                'Gigachad energy overwhelming!',
+                'Fire beats everything, chad!',
+                'You just got based on!',
+                'Alpha energy secured the win!'
+            ],
+            4: [ //Underwearheadpantsman
+                'You are losing to the underdog?!',
+                'I am not actually a superhero.',
+                "Jokes on you, I've been prepping my wizard powers since prom night!",
+                'I have been hiding in the bathroom!',
+                'Next time, bring better pants.'
+            ],
+            5: [ //Betamon
+                "Wow. I actually won. That's… mildly interesting.",
+                "You tried. Still lost. Oof.",
+                "If I'm Beta then you must be Gamma.",
+                "My mom says I should get a job.",
+                "A girl talked to me in the checkout line at the supermarket."
+            ]
+        };
+
+        // Move names mapping (for results display)
+        const MOVE_NAMES = {
+            1: 'Rock',
+            2: 'Paper',
+            3: 'Scissors'
+        };
+
+        var privateKey;
+        // Automated salt generation
+        async function generateSalt() {
+            try {
+                // Get or create account nonce
+                let nonce = localStorage.getItem(`salt_nonce_${userAccount}`) || '0';
+                nonce = parseInt(nonce) + 1;
+                localStorage.setItem(`salt_nonce_${userAccount}`, nonce.toString());
+
+                // Sign the standard message with nonce
+                const message = `this is my salted message ${nonce}`;
+                const messageBytes = web3.utils.utf8ToHex(message);
+
+                // Create signature using account
+                const account = web3.eth.accounts.privateKeyToAccount(privateKey);
+                const signature = account.sign(messageBytes);
+
+                // Hash the signature to create salt
+                const saltHash = web3.utils.soliditySha3({ type: 'string', value: signature.signature });
+
+                return saltHash;
+            } catch (error) {
+                console.error('Failed to generate salt:', error);
+                // Fallback to crypto.getRandomValues
+                const array = new Uint8Array(32);
+                crypto.getRandomValues(array);
+                return '0x' + Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+            }
+        }
+
+        // Initialize app
+        async function initApp() {
+            try {
+                web3 = new Web3(POLYGON_RPC);
+                contract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+                gasAmount = web3.utils.toBN(await web3.eth.getGasPrice()).muln(2).toString();
+            } catch (error) {
+                console.error('Failed to initialize app:', error);
+                showToast('Failed to connect to Polygon network', 'error');
+            }
+        }
+
+        // Save and restore game state functions
+        function saveGameState(gameId) {
+            if (currentGame && userAccount && gameId) {
+                const gameState = {
+                    game: currentGame,
+                    selectedMove: selectedMove,
+                    selectedSalt: selectedSalt,
+                    waitingForRematch: waitingForRematch,
+                    gamePollingInterval: gamePollingInterval ? true : false,
+                    gameTimerInterval: gameTimerInterval ? true : false,
+                    checkedHP: checkedHP ? true : false,
+                    timestamp: Date.now()
+                };
+                localStorage.setItem(`gameState_${userAccount}_${gameId}`, JSON.stringify(gameState));
+                console.log(`Game state saved for game ${gameId}`);
+            }
+        }
+
+        async function restoreGameState(gameId) {
+            if (!userAccount || !gameId) return false;
+
+            const savedState = localStorage.getItem(`gameState_${userAccount}_${gameId}`);
+            if (savedState) {
+                try {
+                    const gameState = JSON.parse(savedState);
+                    // Only restore if game was saved recently (within 24 hours)
+                    if (Date.now() - gameState.timestamp < 86400000) {
+                        currentGame = gameState.game;
+                        selectedMove = gameState.selectedMove;
+                        selectedSalt = gameState.selectedSalt;
+                        waitingForRematch = gameState.waitingForRematch;
+                        checkedHP = gameState.checkedHP;
+
+                        console.log(`Game state restored for game ${gameId}`);
+                        return true;
+                    } else {
+                        // Remove old state
+                        localStorage.removeItem(`gameState_${userAccount}_${gameId}`);
+                        console.log(`Expired game state removed for game ${gameId}`);
+                    }
+                } catch (error) {
+                    console.error('Failed to restore game state:', error);
+                    localStorage.removeItem(`gameState_${userAccount}_${gameId}`);
+                }
+            }
+            return false;
+        }
+
+        function clearGameState(gameId) {
+            if (userAccount && gameId) {
+                localStorage.removeItem(`gameState_${userAccount}_${gameId}`);
+                console.log(`Game state cleared for game ${gameId}`);
+            }
+        }
+
+        // Login mode toggle
+        let isLoginMode = false;
+
+        function toggleLoginMode() {
+            isLoginMode = !isLoginMode;
+            const confirmPasswordField = document.getElementById('confirmPassword');
+            const agreementField = document.querySelector('.checkbox-container');
+            const button = document.querySelector('.btn-primary');
+            const switchLink = document.querySelector('.login-switch a');
+            const title = document.querySelector('.login-card h2');
+            const subtitle = document.querySelector('.login-card p');
+
+            if (isLoginMode) {
+                confirmPasswordField.style.display = 'none';
+                agreementField.style.display = 'none';
+                button.innerHTML = '<i class="fas fa-sign-in-alt"></i> Login to Account';
+                switchLink.textContent = 'Need to create an account? Register here';
+                title.textContent = 'Welcome Back, Trainer!';
+                subtitle.textContent = 'Login to your existing trainer account';
+            } else {
+                confirmPasswordField.style.display = 'block';
+                agreementField.style.display = 'flex';
+                button.innerHTML = '<i class="fas fa-user-plus"></i> Create Trainer Account';
+                switchLink.textContent = 'Already have an account? Login here';
+                title.textContent = 'Enter the Battle Arena';
+                subtitle.textContent = 'Create your trainer account to start battling!';
+            }
+        }
+
+        // Hash generation function
+        async function generatePrivateKeyFromCredentials(username, password) {
+            // Combine username and password with a salt
+            const combined = username.toLowerCase() + ':' + password + ':pokemon-rps-salt';
+
+            // Create hash using Web Crypto API
+            const encoder = new TextEncoder();
+            const data = encoder.encode(combined);
+            const hash = await crypto.subtle.digest('SHA-256', data);
+
+            // Convert to hex string and ensure it's 64 characters (32 bytes)
+            const hashArray = Array.from(new Uint8Array(hash));
+            const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+            // Add '0x' prefix to make it a valid private key
+            return '0x' + hashHex;
+        }
+
+        // Wallet connection
+        async function connectWallet() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const agreementChecked = document.getElementById('recoveryAgreement').checked;
+
+            // Validation
+            if (!username) {
+                showToast('Please enter a username', 'error');
+                return;
+            }
+
+            if (!password) {
+                showToast('Please enter a password', 'error');
+                return;
+            }
+
+            if (!isLoginMode) {
+                // Registration validation
+                if (password !== confirmPassword) {
+                    showToast('Passwords do not match', 'error');
+                    return;
+                }
+
+                if (!agreementChecked) {
+                    showToast('Please acknowledge the password recovery terms', 'error');
+                    return;
+                }
+
+                if (password.length < 8) {
+                    showToast('Password must be at least 8 characters long', 'error');
+                    return;
+                }
+            }
+
+            try {
+                showLoading("Loading account...");
+
+                // Generate private key from username and password
+                privateKey = await generatePrivateKeyFromCredentials(username, password);
+                await loginWithPrivateKey(privateKey);
+                // Clear form
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                document.getElementById('confirmPassword').value = '';
+                document.getElementById('recoveryAgreement').checked = false;
+
+                showToast(isLoginMode ? 'Welcome back, trainer!' : 'Account created successfully!', 'success');
+            } catch (error) {
+                console.error('Login failed:', error);
+                showToast('Login failed: Invalid credentials or network error', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function loginWithPrivateKey(myPrivateKey) {
+            const account = web3.eth.accounts.privateKeyToAccount(myPrivateKey);
+            web3.eth.accounts.wallet.add(account);
+            web3.eth.defaultAccount = account.address;
+            userAccount = account.address;
+
+            // Update UI
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('gameSection').style.display = 'block';
+            document.getElementById('userInfo').style.display = 'flex';
+            document.getElementById('userAddress').textContent = formatAddress(userAccount);
+
+            // Load user data
+            await loadUserData();
+            await refreshChallenges();
+        }
+
+        function logout() {
+            web3.eth.accounts.wallet.clear();
+            userAccount = null;
+
+            // Reset UI
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('gameSection').style.display = 'none';
+            document.getElementById('userInfo').style.display = 'none';
+
+            // Reset login form
+            isLoginMode = false;
+            toggleLoginMode();
+            toggleLoginMode(); // Toggle twice to reset to default state
+        }
+
+        // User data loading
+        async function loadUserData() {
+            try {
+                // Load native wallet balance (MATIC)
+                const walletBalance = await web3.eth.getBalance(userAccount);
+                const walletBalanceEther = web3.utils.fromWei(walletBalance, 'ether');
+                gasAmount = web3.utils.toBN(await web3.eth.getGasPrice()).muln(2).toString();
+
+                // Load contract balance and data
+                const contractBalance = await contract.methods.balances(userAccount).call();
+                const contractBalanceEther = web3.utils.fromWei(contractBalance, 'ether');
+                const characterType = await contract.methods.characterType(userAccount).call();
+
+                // Update balance display to show both wallet and game balance
+                document.getElementById('userBalance').textContent = 
+                    `Wallet: ${parseFloat(walletBalanceEther).toFixed(4)} | Game: ${parseFloat(contractBalanceEther).toFixed(4)}`;
+                userBalance = contractBalanceEther;
+
+                // Update balance displays in modals
+                document.getElementById('walletBalanceDisplay').textContent = parseFloat(walletBalanceEther).toFixed(4);
+                document.getElementById('walletBalanceDisplay2').textContent = parseFloat(walletBalanceEther).toFixed(4);
+                document.getElementById('gameBalanceDisplay').textContent = parseFloat(contractBalanceEther).toFixed(4);
+
+                updateCharacterDisplay(characterType);
+            } catch (error) {
+                console.error('Failed to load user data:', error);
+                showToast('Failed to load user data. Please check your connection.', 'error');
+            }
+        }
+
+        function updateCharacterDisplay(characterType = 0) {
+            const characterDisplay = document.getElementById('characterDisplay');
+            const characterName = CHARACTER_NAMES[characterType];
+            const characterImage = CHARACTER_IMAGES[characterType];
+
+            characterDisplay.innerHTML = `
+                <img src="${characterImage}" alt="${characterName}" class="selected-character-image">
+                <span>${characterName}</span>
+            `;
+        }
+
+        // Modal functions
+        function showDepositModal() {
+            showModal('depositModal');
+        }
+
+        function showWalletDeposit() {
+            closeModal();
+            // Populate the wallet address when modal opens
+            if (userAccount) {
+                document.getElementById('walletAddressDisplay').value = userAccount;
+            }
+            showModal('walletDepositModal');
+        }
+
+        function showGameDeposit() {
+            closeModal();
+            showModal('gameDepositModal');
+        }
+
+        function showGameWithdraw() {
+            closeModal();
+            showModal('gameWithdrawModal');
+        }
+
+        function showExternalWithdraw() {
+            closeModal();
+            showModal('externalWithdrawModal');
+        }
+
+        function showWithdrawModal() {
+            showModal('withdrawModal');
+        }
+
+        function showCharacterModal() {
+            showModal('characterModal');
+            initOverScroll('characterModal', 'div.modal-content');
+            setTimeout(() => {
+                labelsToResize.forEach(label => {
+                    shrinkTextToFit(label, 150);
+                });
+            }, 0);
+        }
+
+        function showCreateChallengeModal() {
+            showModal('createChallengeModal');
+        }
+
+        function showModal(modalId) {
+            document.getElementById('modalOverlay').style.display = 'flex';
+            document.getElementById(modalId).style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').style.display = 'none';
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        }
+
+        // Simple confirm dialog replacement
+        function showConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                const titleEl = document.getElementById('confirmTitle');
+                const messageEl = document.getElementById('confirmMessage');
+                const yesBtn = document.getElementById('confirmYes');
+
+                let resolved = false;
+
+                titleEl.textContent = title;
+                messageEl.textContent = message;
+
+                const originalCloseModal = closeModal;
+
+                // Wrap the closeModal temporarily
+                closeModal = () => {
+                    if (!resolved) {
+                        resolve(false);
+                        resolved = true;
+                    }
+                    // Restore original closeModal
+                    closeModal = originalCloseModal;
+                    originalCloseModal();
+                };
+
+                yesBtn.onclick = () => {
+                    if (!resolved) {
+                        resolved = true;
+                        // Restore original closeModal before resolving
+                        closeModal = originalCloseModal;
+                        originalCloseModal();
+                        resolve(true);
+                    }
+                };
+
+                showModal('confirmModal');
+            });
+        }
+
+
+        function closeGameModal() {
+            closeModal();
+            currentGame = null;
+            selectedMove = null;
+            selectedSalt = null;
+        }
+
+        // Copy address function
+        async function copyAddress() {
+            const addressInput = document.getElementById('walletAddressDisplay');
+            try {
+                await navigator.clipboard.writeText(addressInput.value);
+                showToast('Address copied to clipboard!', 'success');
+            } catch (error) {
+                // Fallback for older browsers
+                addressInput.select();
+                document.execCommand('copy');
+                showToast('Address copied to clipboard!', 'success');
+            }
+        }
+
+        // Update balance function
+        async function updateBalance() {
+            try {
+                showLoading();
+                await loadUserData();
+                showToast('Balance updated!', 'success');
+                closeModal();
+            } catch (error) {
+                console.error('Failed to update balance:', error);
+                showToast('Failed to update balance', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Deposit to game contract
+        async function depositToGame() {
+            const amount = document.getElementById('gameDepositAmount').value;
+            if (!amount || amount <= 0) {
+                showToast('Please enter a valid amount', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                const amountWei = web3.utils.toWei(amount, 'ether');
+
+                await contract.methods.deposit().send({
+                    from: userAccount,
+                    value: amountWei,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Deposit successful!', 'success');
+                await loadUserData();
+                closeModal();
+                document.getElementById('gameDepositAmount').value = '';
+            } catch (error) {
+                console.error('Deposit failed:', error);
+                showToast('Deposit failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Withdraw from game contract
+        async function withdrawFromGame() {
+            const amount = document.getElementById('gameWithdrawAmount').value;
+            if (!amount || amount <= 0) {
+                showToast('Please enter a valid amount', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                const amountWei = web3.utils.toWei(amount, 'ether');
+
+                await contract.methods.withdraw(amountWei).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Withdrawal successful!', 'success');
+                await loadUserData();
+                closeModal();
+                document.getElementById('gameWithdrawAmount').value = '';
+            } catch (error) {
+                console.error('Withdrawal failed:', error);
+                showToast('Withdrawal failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Send to external address
+        async function sendToExternal() {
+            const address = document.getElementById('externalAddress').value.trim();
+            const amount = document.getElementById('externalAmount').value;
+
+            if (!address) {
+                showToast('Please enter a recipient address', 'error');
+                return;
+            }
+
+            if (!web3.utils.isAddress(address)) {
+                showToast('Invalid address format', 'error');
+                return;
+            }
+
+            if (!amount || amount <= 0) {
+                showToast('Please enter a valid amount', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                const amountWei = web3.utils.toWei(amount, 'ether');
+
+                await web3.eth.sendTransaction({
+                    from: userAccount,
+                    to: address,
+                    value: amountWei,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Transfer successful!', 'success');
+                await loadUserData();
+                closeModal();
+                document.getElementById('externalAddress').value = '';
+                document.getElementById('externalAmount').value = '';
+            } catch (error) {
+                console.error('Transfer failed:', error);
+                showToast('Transfer failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Deposit and withdraw (legacy functions removed)
+
+        async function withdraw() {
+            const amount = document.getElementById('withdrawAmount').value;
+            if (!amount || amount <= 0) {
+                showToast('Please enter a valid amount', 'error');
+                return;
+            }
+
+            if (parseFloat(amount) > parseFloat(userBalance)) {
+                showToast('Insufficient balance', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                const amountWei = web3.utils.toWei(amount, 'ether');
+
+                await contract.methods.withdraw(amountWei).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Withdrawal successful!', 'success');
+                await loadUserData();
+                closeModal();
+                document.getElementById('withdrawAmount').value = '';
+            } catch (error) {
+                console.error('Withdrawal failed:', error);
+                showToast('Withdrawal failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Character selection
+        async function selectCharacter(characterType) {
+            try {
+                showLoading();
+
+                await contract.methods.registerCharacter(characterType).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast(`${CHARACTER_NAMES[characterType]} selected!`, 'success');
+                updateCharacterDisplay(characterType);
+                closeModal();
+            } catch (error) {
+                console.error('Character selection failed:', error);
+                showToast('Character selection failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Challenge creation
+        async function createChallenge() {
+            const challengerAddress = document.getElementById('challengerAddress').value.trim();
+            const hostAmount = document.getElementById('hostAmount').value;
+            const challengerAmount = document.getElementById('challengerAmount').value;
+            const timeLimit = document.getElementById('timeLimit').value;
+            const offerExpiration = document.getElementById('offerExpiration').value;
+
+            if (!hostAmount || hostAmount <= 0) {
+                showToast('Please enter a valid host amount', 'error');
+                return;
+            }
+
+            if (!challengerAmount || challengerAmount <= 0) {
+                showToast('Please enter a valid challenger amount', 'error');
+                return;
+            }
+
+            if (parseFloat(hostAmount) > parseFloat(userBalance)) {
+                showToast('Insufficient balance for host amount', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+
+                const hostAmountWei = web3.utils.toWei(hostAmount, 'ether');
+                const challengerAmountWei = web3.utils.toWei(challengerAmount, 'ether');
+                const challengerAddr = challengerAddress || '0x0000000000000000000000000000000000000000';
+
+                await contract.methods.postChallenge(
+                    challengerAddr,
+                    hostAmountWei,
+                    challengerAmountWei,
+                    offerExpiration,
+                    timeLimit
+                ).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Challenge created successfully!', 'success');
+                await loadUserData();
+                await refreshChallenges();
+                closeModal();
+
+                // Clear form
+                document.getElementById('challengerAddress').value = '';
+                document.getElementById('hostAmount').value = '';
+                document.getElementById('challengerAmount').value = '';
+            } catch (error) {
+                console.error('Challenge creation failed:', error);
+                showToast('Challenge creation failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Challenge management
+        async function refreshChallenges() {
+            try {
+                await loadOpenChallenges();
+                await loadMyChallenges();
+            } catch (error) {
+                console.error('Failed to refresh challenges:', error);
+                showToast('Failed to load challenges', 'error');
+            }
+        }
+
+        async function loadOpenChallenges() {
+            try {
+                const challengesList = document.getElementById('challengesList');
+                challengesList.innerHTML = '<div class="loading">Loading challenges...</div>';
+
+                // Get all challenge IDs from challengeList
+                const openChallenges = [];
+                let index = 1; // Start from 1 since 0 is placeholder
+                const maxChallenges = 20;
+                const skippedIndexes = new Set(
+                  JSON.parse(localStorage.getItem('skippedIndexes') || '[]')
+                );
+                added=0;
+
+                try {
+                    while (added < maxChallenges) {
+                        if (skippedIndexes.has(index)) {
+                            index++;
+                            continue;
+                        }
+                        const challengeId = await contract.methods.challengeList(index).call();
+
+                        if (challengeId === '0x0000000000000000000000000000000000000000000000000000000000000000') break;
+
+                        const challenge = await contract.methods.challenges(challengeId).call();
+                        const currentTime = (await web3.eth.getBlock('latest')).timestamp;
+                        const isExpired = parseInt(challenge.offerExpiration) < currentTime;
+                        challenge.minutesRemaining = Math.max(0, Math.floor((parseInt(challenge.offerExpiration) - currentTime) / 60));
+
+                        if (
+                            challenge.host === '0x0000000000000000000000000000000000000000' ||
+                            challenge.challenger !== '0x0000000000000000000000000000000000000000' ||
+                            challenge.resolved ||
+                            isExpired
+                        ) {
+                            skippedIndexes.add(index);
+                            localStorage.setItem('skippedIndexes', JSON.stringify([...skippedIndexes]));
+                        } else {
+                            added++;
+                            openChallenges.push({
+                                id: challengeId,
+                                ...challenge
+                            });
+                        }
+
+                        index++;
+                    }
+                } catch (error) {
+                    //most likely the end of list
+                }
+
+                if (openChallenges.length === 0) {
+                    challengesList.innerHTML = '<div class="no-challenges">No open challenges available</div>';
+                } else {
+                    const challengeCards = await Promise.all(
+                        openChallenges.map(challenge => createChallengeCard(challenge, 'open'))
+                    );
+                    challengesList.innerHTML = challengeCards.join('');
+                }
+            } catch (error) {
+                console.error('Failed to load open challenges:', error);
+                document.getElementById('challengesList').innerHTML = '<div class="error">Failed to load challenges</div>';
+            }
+        }
+
+        async function loadMyChallenges() {
+            try {
+                const myChallengesList = document.getElementById('myChallengesList');
+                myChallengesList.innerHTML = '<div class="loading">Loading your challenges...</div>';
+
+                // Get all challenge IDs from challengeList
+                const openChallenges = [];
+                let index = 0;
+                const maxChallenges = 50;
+                const skippedIndexes = new Set(
+                  JSON.parse(localStorage.getItem('skippedIndexes2') || '[]')
+                );
+                added=0;
+
+                try {
+                    while (added<maxChallenges) {
+                        if (skippedIndexes.has(index)) {
+                            index++;
+                            continue;
+                        }
+                        const challengeId = await contract.methods.userChallenges(userAccount, index).call();
+                        if (challengeId === '0x0000000000000000000000000000000000000000000000000000000000000000') break;
+
+                        const challenge = await contract.methods.challenges(challengeId).call();
+                        const currentTime = (await web3.eth.getBlock('latest')).timestamp;
+                        const isExpired = parseInt(challenge.offerExpiration) < currentTime;
+                        const gameExpired = challenge.startTime != "0" && parseInt(challenge.startTime) + parseInt(challenge.timeLimit) < currentTime;
+                        challenge.minutesRemaining = Math.max(0, Math.floor((parseInt(challenge.offerExpiration) - currentTime) / 60));
+
+                        // Skip expired offers that haven't been accepted yet
+                        if(challenge.startTime == 0 && isExpired) {
+                            skippedIndexes.add(index);
+                            localStorage.setItem('skippedIndexes2', JSON.stringify([...skippedIndexes]));
+                            index++;
+                            continue;
+                        }
+                        
+                        // Skip invalid, empty, resolved, or timed-out games
+                        if (challenge.host == '0x0000000000000000000000000000000000000000' || 
+                            challenge.challenger == '0x0000000000000000000000000000000000000000') {
+                            index++;
+                            continue;
+                        }
+                        if(gameExpired) {
+                            skippedIndexes.add(index);
+                            localStorage.setItem('skippedIndexes2', JSON.stringify([...skippedIndexes]));
+                            index++;
+                            continue;
+                        }
+                        
+                        // Add valid challenges
+                        added++;
+                        openChallenges.push({
+                            id: challengeId,
+                            ...challenge
+                        });
+                        index++;
+                    }
+                } catch (error) {
+                    // End of list
+                }
+                if (openChallenges.length === 0) {
+                    myChallengesList.innerHTML = '<div class="no-challenges">No open challenges available</div>';
+                } else {
+                    const challengeCards = await Promise.all(
+                        openChallenges.map(challenge => createChallengeCard(challenge, challenge.startTime !== "0" ? 'accepted' : 'open'))
+                    );
+                    myChallengesList.innerHTML = challengeCards.join('');
+                }
+            } catch (error) {
+                console.error('Failed to load my challenges:', error);
+                document.getElementById('myChallengesList').innerHTML = '<div class="error">Failed to load your challenges</div>';
+            }
+        }
+
+        async function createChallengeCard(challenge, type) {
+            const hostAmount = web3.utils.fromWei(challenge.hostAmount, 'ether');
+            const challengerAmount = web3.utils.fromWei(challenge.challengerAmount, 'ether');
+
+            // Get host character from blockchain
+            let hostCharacter = 0;
+            try {
+                hostCharacter = await contract.methods.characterType(challenge.host).call();
+            } catch (error) {
+                console.log('Using default character for host');
+            }
+
+            // Get challenger character (if accepted) or default to Pusser
+            let challengerCharacter = 0;
+            if (challenge.challenger !== '0x0000000000000000000000000000000000000000') {
+                try {
+                    challengerCharacter = await contract.methods.characterType(challenge.challenger).call();
+                } catch (error) {
+                    console.log('Using default character for challenger');
+                }
+            }
+
+            return `
+                <div class="challenge-card">
+                    <div class="challenge-header">
+                        <h4>Challenge by ${formatAddress(challenge.host)}</h4>
+                        <div class="challenge-amounts">
+                            <span class="host-amount">${parseFloat(hostAmount).toFixed(4)} MATIC</span>
+                            <span class="challenger-amount">${parseFloat(challengerAmount).toFixed(4)} MATIC</span>
+                        </div>
+                        <div class="battle-vs">
+                            <div class="character-vs">
+                                <img src="${CHARACTER_IMAGES[hostCharacter]}" alt="${CHARACTER_NAMES[hostCharacter]}" class="vs-character-image">
+                                <span class="vs-text">VS</span>
+                                <img src="${CHARACTER_IMAGES[challengerCharacter]}" alt="${CHARACTER_NAMES[challengerCharacter]}" class="vs-character-image">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="challenge-details">
+                        <div class="detail">
+                            <i class="fas fa-hashtag"></i>
+                            <span>Game ID: ${challenge.id.substring(0, 8)}...${challenge.id.substring(challenge.id.length - 6)}</span>
+                            <button onclick="copyToClipboard('${challenge.id}')" class="copy-btn" title="Copy Game ID">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                        <div class="detail">
+                            <i class="fas fa-clock"></i>
+                            <span>Time limit: ${Math.floor(challenge.timeLimit / 60)} minutes</span>
+                        </div>
+                        ${type === 'open' ? `
+                        <div class="detail">
+                            <i class="fas fa-calendar"></i>
+                            <span>Expires: ${challenge.minutesRemaining} minutes</span>
+                        </div>
+                        ` : ''
+                        }
+                    </div>
+                    ${type === 'open' ? `
+                        <button onclick="acceptChallenge('${challenge.id}')" class="btn btn-success btn-full">
+                            <i class="fas fa-sword"></i> Accept Challenge
+                        </button>
+                    ` : `
+                        <button onclick="enterGame('${challenge.id}')" class="btn btn-primary btn-full">
+                            <i class="fas fa-play"></i> Enter Battle
+                        </button>
+                    `}
+                </div>
+            `;
+        }
+
+        async function acceptChallenge(challengeId) {
+            try {
+                const challenge = await contract.methods.challenges(challengeId).call();
+                const challengerAmount = web3.utils.fromWei(challenge.challengerAmount, 'ether');
+
+                if (parseFloat(challengerAmount) > parseFloat(userBalance)) {
+                    showToast('Insufficient balance to accept this challenge', 'error');
+                    return;
+                }
+                const currentTime = (await web3.eth.getBlock('latest')).timestamp;
+                const isExpired = parseInt(challenge.offerExpiration) < currentTime;
+                if (isExpired) {
+                    showToast('Offer has expired', 'error');
+                    return;
+                }
+                // Show styled confirmation instead of browser alert
+                const confirmed = await showConfirm('Accept Challenge', `Accept challenge for ${challengerAmount} MATIC?`);
+                if (!confirmed) return;
+
+                showLoading();
+
+                await contract.methods.acceptChallenge(challengeId).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Challenge accepted! Entering battle...', 'success');
+                await loadUserData();
+                await refreshChallenges();
+
+                // Initialize HP for both players on first acceptance
+                setGameHP(challengeId, challenge.host, 100);
+                setGameHP(challengeId, userAccount, 100);
+
+                // Enter the game
+                setTimeout(() => enterGame(challengeId), 1000);
+            } catch (error) {
+                console.error('Failed to accept challenge:', error);
+                showToast('Failed to accept challenge: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // HP system functions
+        function getGameHP(gameId, player) {
+            const key = `hp_${gameId}_${player}`;
+            const hp = localStorage.getItem(key);
+            return hp ? parseInt(hp) : 100;
+        }
+
+        function setGameHP(gameId, player, hp) {
+            const key = `hp_${gameId}_${player}`;
+            localStorage.setItem(key, hp.toString());
+        }
+
+        function updateHPDisplay(gameId, hostAddress, challengerAddress) {
+            const hostHP = getGameHP(gameId, hostAddress);
+            const challengerHP = getGameHP(gameId, challengerAddress);
+
+            document.getElementById('hostHpFill').style.width = `${hostHP}%`;
+            document.getElementById('challengerHpFill').style.width = `${challengerHP}%`;
+
+            // Change color based on HP
+            const hostFill = document.getElementById('hostHpFill');
+            const challengerFill = document.getElementById('challengerHpFill');
+
+            hostFill.className = 'hp-fill ' + getHPClass(hostHP);
+            challengerFill.className = 'hp-fill ' + getHPClass(challengerHP);
+        }
+
+        function getHPClass(hp) {
+            if (hp > 75) return 'hp-high';
+            if (hp > 50) return 'hp-medium';
+            if (hp > 25) return 'hp-low';
+            return 'hp-critical';
+        }
+
+        function reduceHP(gameId, player) {
+            const currentHP = getGameHP(gameId, player);
+            const newHP = Math.max(0, currentHP - 25);
+            setGameHP(gameId, player, newHP);
+            return newHP;
+        }
+
+        function canRematch(gameId, hostAddress, challengerAddress) {
+            const hostHP = getGameHP(gameId, hostAddress);
+            const challengerHP = getGameHP(gameId, challengerAddress);
+            return hostHP > 0 && challengerHP > 0;
+        }
+
+        // Game functions
+        async function openGame(challengeId) {
+            await enterGame(challengeId);
+        }
+        gamestage = 0;
+        async function enterGame(challengeId) {
+            try {
+                // Try to restore saved game state first
+                const wasRestored = await restoreGameState(challengeId);
+                
+                if (!wasRestored) {
+                    // Reset rematch waiting flag when entering a new game
+                    waitingForRematch = false;
+                    checkedHP = false;
+                    selectedMove = null;
+                    selectedSalt = null;
+                    gamestage = 0;
+                }
+
+                const challenge = await contract.methods.challenges(challengeId).call();
+                currentGame = {
+                    id: challengeId,
+                    ...challenge
+                };
+
+                // Initialize HP if not exists
+                if (getGameHP(challengeId, challenge.host) === 100 && getGameHP(challengeId, challenge.challenger) === 100) {
+                    setGameHP(challengeId, challenge.host, 100);
+                    setGameHP(challengeId, challenge.challenger, 100);
+                }
+
+                // Setup battle arena
+                await setupBattleArena(challenge);
+
+                // Show game modal
+                showModal('gameModal');
+                if (wasRestored) {
+                    updateGameStage('Game restored - continuing from where you left off');
+                    console.log('Restored game state:', { selectedMove, selectedSalt, waitingForRematch, checkedHP });
+                    
+                    // Restore UI state based on game progress
+                    if (waitingForRematch) {
+                        document.getElementById('moveSelection').style.display = 'none';
+                        document.getElementById('waitingSection').style.display = 'block';
+                        document.getElementById('resultSection').style.display = 'none';
+
+                        updateGameStage('Waiting for rematch decision...');
+                    } else if (challenge.resolved) {
+                        // Game ended, show result but continue polling for rematch
+                        document.getElementById('moveSelection').style.display = 'none';
+                        document.getElementById('waitingSection').style.display = 'none';
+                        document.getElementById('resultSection').style.display = 'block';
+                        await showGameResult();
+                    } else if (selectedMove && selectedSalt) {
+                        document.getElementById('moveSelection').style.display = 'none';
+                        document.getElementById('waitingSection').style.display = 'block';
+                        document.getElementById('resultSection').style.display = 'none';
+                        updateGameStage('Restored - waiting for opponent...');
+                    } else {
+                        document.getElementById('moveSelection').style.display = 'block';
+                        document.getElementById('waitingSection').style.display = 'none';
+                        document.getElementById('resultSection').style.display = 'none';
+                        updateGameStage('Choose your move');
+                    }
+                } else {
+                    // Initialize fresh game
+                    document.getElementById('moveSelection').style.display = 'block';
+                    document.getElementById('waitingSection').style.display = 'none';
+                    document.getElementById('resultSection').style.display = 'none';
+                    updateGameStage('Choose your move');
+                }
+
+                startGameTimers();
+                startGamePolling();
+                initOverScroll();
+            } catch (error) {
+                console.error('Failed to enter game:', error);
+                showToast('Failed to enter game: ' + error.message, 'error');
+            }
+        }
+
+        async function setupBattleArena(challenge) {
+            try {
+                // Get character types from blockchain
+                const hostCharacter = await contract.methods.characterType(challenge.host).call();
+                const challengerCharacter = await contract.methods.characterType(challenge.challenger).call();
+
+                // Setup arena
+                document.getElementById('hostCharacterImage').src = CHARACTER_IMAGES[hostCharacter];
+                document.getElementById('hostCharacterImage').alt = CHARACTER_NAMES[hostCharacter];
+                document.getElementById('hostCharacterName').textContent = CHARACTER_NAMES[hostCharacter];
+
+                document.getElementById('challengerCharacterImage').src = CHARACTER_IMAGES[challengerCharacter];
+                document.getElementById('challengerCharacterImage').alt = CHARACTER_NAMES[challengerCharacter];
+                document.getElementById('challengerCharacterName').textContent = CHARACTER_NAMES[challengerCharacter];
+
+                // Shrink character names to fit in battle arena
+                setTimeout(() => {
+                    shrinkTextToFit(document.getElementById('hostCharacterName'), 100, 10);
+                    shrinkTextToFit(document.getElementById('challengerCharacterName'), 100, 10);
+                }, 100);
+
+                // Load character-specific moves
+                await loadCharacterMoves(hostCharacter, challengerCharacter);
+
+                // Show arena and update HP
+                document.getElementById('battleArena').style.display = 'flex';
+                updateHPDisplay(challenge.id || currentGame.id, challenge.host, challenge.challenger);
+            } catch (error) {
+                console.error('Failed to setup battle arena:', error);
+                // Use defaults
+                document.getElementById('hostCharacterImage').src = CHARACTER_IMAGES[0];
+                document.getElementById('challengerCharacterImage').src = CHARACTER_IMAGES[0];
+                document.getElementById('battleArena').style.display = 'flex';
+                await loadCharacterMoves(0, 0);
+            }
+        }
+
+        async function loadCharacterMoves(hostCharacter, challengerCharacter) {
+            // Determine which character's moves to show (current user's character)
+            const isHost = currentGame.host.toLowerCase() === userAccount.toLowerCase();
+            const userCharacter = isHost ? hostCharacter : challengerCharacter;
+
+            const movesGrid = document.getElementById('movesGrid');
+            movesGrid.innerHTML = '';
+
+            // Get user character's attacks
+            const attacks = CHARACTER_ATTACKS[userCharacter] || CHARACTER_ATTACKS[0];
+
+            for (let moveId = 1; moveId <= 3; moveId++) {
+                const attack = attacks[moveId];
+                const moveBtn = document.createElement('button');
+                moveBtn.className = 'move-btn';
+                moveBtn.onclick = () => selectMove(moveId);
+                moveBtn.innerHTML = `
+                    <i class="${attack.icon}"></i>
+                    <span>${attack.name}</span>
+                `;
+                movesGrid.appendChild(moveBtn);
+            }
+        }
+
+        function closeGameModal() {
+            stopGamePolling();
+
+            // Save game state before closing if game is active
+            if (currentGame) {
+                saveGameState(currentGame.id);
+            }
+
+            closeModal();
+            currentGame = null;
+            selectedMove = null;
+            selectedSalt = null;
+            waitingForRematch = false;
+            checkedHP = false;
+        }
+
+        function selectMove(move) {
+            selectedMove = move;
+            document.querySelectorAll('.move-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.closest('.move-btn').classList.add('selected');
+        }
+
+        async function submitMove() {
+            if (!selectedMove) {
+                showToast('Please select a move', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                updateGameStage('Generating secure salt...');
+
+                // Generate automated salt
+                selectedSalt = await generateSalt();
+
+                // Create hash
+                const moveHash = web3.utils.soliditySha3({ type: 'uint8', value: selectedMove },{ type: 'string', value: selectedSalt });
+
+                updateGameStage('Submitting move to blockchain...');
+                await contract.methods.submitHash(currentGame.id, moveHash).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Move submitted!', 'success');
+                updateGameStage('Waiting for opponent...');
+
+                // Switch to waiting mode and start polling
+                document.getElementById('moveSelection').style.display = 'none';
+                document.getElementById('waitingSection').style.display = 'block';
+
+                startGamePolling();
+            } catch (error) {
+                console.error('Failed to submit move:', error);
+                showToast('Failed to submit move: ' + error.message, 'error');
+                updateGameStage('Error occurred');
+            } finally {
+                if (currentGame) {
+                    saveGameState(currentGame.id);
+                }
+                hideLoading();
+            }
+        }
+
+        async function revealMove() {
+            if (!selectedMove || !selectedSalt) {
+                showToast('Missing move or salt data', 'error');
+                return;
+            }
+
+            try {
+                updateGameStage('Revealing move...');
+
+                await contract.methods.revealMove(currentGame.id, selectedMove, selectedSalt).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 500000
+                });
+
+                showToast('Move revealed!', 'success');
+                updateGameStage('Waiting for results...');
+
+                // Continue polling for results
+                startGamePolling();
+            } catch (error) {
+                console.error('Failed to reveal move:', error);
+                showToast('Failed to reveal move: ' + error.message, 'error');
+                updateGameStage('Error occurred');
+            }
+            if (currentGame) {
+                saveGameState(currentGame.id);
+            }
+        }
+
+        // Game automation functions
+        function startGamePolling() {
+            if (gamePollingInterval) {
+                clearInterval(gamePollingInterval);
+            }
+
+            gamePollingInterval = setInterval(async () => {
+                try {
+                    await pollGameState();
+                } catch (error) {
+                    console.error('Polling error:', error);
+                }
+            }, 10000); // Poll every 10 seconds
+
+            startGameTimers();
+        }
+
+        function stopGamePolling() {
+            if (gamePollingInterval) {
+                clearInterval(gamePollingInterval);
+                gamePollingInterval = null;
+            }
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = null;
+            }
+        }
+
+        async function pollGameState() {
+            if (!currentGame) return;
+
+            const updatedChallenge = await contract.methods.challenges(currentGame.id).call();
+            currentGame = { id: currentGame.id, ...updatedChallenge };
+
+            const isHost = currentGame.host.toLowerCase() === userAccount.toLowerCase();
+            const bothSubmitted = currentGame.hostHash !== '0x0000000000000000000000000000000000000000000000000000000000000000' && 
+                                 currentGame.challengerHash !== '0x0000000000000000000000000000000000000000000000000000000000000000';
+            const bothRevealed = currentGame.hostReveal !== '0' && currentGame.challengerReveal !== '0';
+            const hasSubmittedHash = isHost ? currentGame.hostHash !== '0x0000000000000000000000000000000000000000000000000000000000000000' : 
+                                             currentGame.challengerHash !== '0x0000000000000000000000000000000000000000000000000000000000000000';
+            const hasRevealed = isHost ? currentGame.hostReveal !== '0' : currentGame.challengerReveal !== '0';
+
+            // Check if we're waiting for rematch and our hash has been reset (indicating rematch accepted)
+            const ourHash = isHost ? currentGame.hostHash : currentGame.challengerHash;
+            if (waitingForRematch && ourHash === '0x0000000000000000000000000000000000000000000000000000000000000000' && 
+                !currentGame.resolved) {
+                // Rematch accepted by both players - our hash was reset
+                waitingForRematch = false;
+                updateGameStage('Rematch accepted! Starting new round...');
+                resetGameForRematch();
+                return;
+            }
+
+            // Check rematch status for waiting (only when game is resolved)
+            if (currentGame.resolved) {
+                const rematchFlag = parseInt(currentGame.rematchFlag);
+                if (isHost) {
+                    if (rematchFlag === 1) {
+                        updateGameStage('Waiting for opponent rematch decision...');
+                    } else if (rematchFlag === 2) {
+                        updateGameStage('Opponent wants rematch - choose next action');
+                    }
+                } else {
+                    if (rematchFlag === 2) {
+                        updateGameStage('Waiting for opponent rematch decision...');
+                    } else if (rematchFlag === 1) {
+                        updateGameStage('Opponent wants rematch - choose next action');
+                    }
+                }
+            }
+
+            // Check for timeout
+            const currentTime = Math.floor(Date.now() / 1000);
+            const gameExpired = parseInt(currentGame.startTime) + parseInt(currentGame.timeLimit) < currentTime;
+
+            if (gameExpired && !currentGame.resolved) {
+                updateGameStage('Round timed out, calling timeout...');
+                try {
+                    await contract.methods.checkTimeout(currentGame.id).send({
+                        from: userAccount,
+                        gasPrice: gasAmount,
+                        gasLimit: 300000
+                    });
+                    showToast('Timeout called', 'info');
+                } catch (error) {
+                    console.error('Failed to call timeout:', error);
+                }
+                if (currentGame) {
+                    saveGameState(currentGame.id);
+                }
+                return;
+            }
+
+            // Auto-reveal when both players have submitted
+            if (bothSubmitted && !hasRevealed && selectedMove && selectedSalt) {
+                updateGameStage('Both moves submitted, revealing...');
+                await revealMove();
+                return;
+            }
+
+            // Check if game is resolved (but don't show result if we're waiting for rematch)
+            if (currentGame.resolved) {
+                // Save game state when resolved
+                saveGameState(currentGame.id);
+                
+                const rematchFlag = parseInt(currentGame.rematchFlag);
+                const isHost = currentGame.host.toLowerCase() === userAccount.toLowerCase();
+                
+                if (waitingForRematch || 
+                    (isHost && rematchFlag === 1) || 
+                    (!isHost && rematchFlag === 2)) {
+                    return;
+                }
+                
+                // Show result and stop polling if no active rematch waiting
+                stopGamePolling();
+                await showGameResult();
+                return;
+            }
+
+            // Update status based on current state
+            if (!hasSubmittedHash) {
+                updateGameStage('Waiting for your move...');
+            } else if (!bothSubmitted) {
+                updateGameStage('Waiting for opponent move...');
+            } else if (!bothRevealed) {
+                updateGameStage('Waiting for reveals...');
+            }
+        }
+
+        async function showGameResult() {
+            const isHost = currentGame.host.toLowerCase() === userAccount.toLowerCase();
+            const yourMove = isHost ? currentGame.hostReveal : currentGame.challengerReveal;
+            const opponentMove = isHost ? currentGame.challengerReveal : currentGame.hostReveal;
+
+            // Get character types for taunts
+            let hostCharacter = 0, challengerCharacter = 0;
+            try {
+                hostCharacter = await contract.methods.characterType(currentGame.host).call();
+                challengerCharacter = await contract.methods.characterType(currentGame.challenger).call();
+            } catch (error) {
+                console.log('Using default characters for taunts');
+            }
+
+            // Calculate result (handle timeouts when move = 0)
+            let result = '';
+            if (yourMove === '0' && opponentMove === '0') {
+                result = 'tie'; // Both timed out
+            } else if (yourMove === '0') {
+                result = 'loss'; // You timed out, opponent wins
+            } else if (opponentMove === '0') {
+                result = 'win'; // Opponent timed out, you win
+            } else if (yourMove === opponentMove) {
+                result = 'tie';
+            } else if (
+                (yourMove === '1' && opponentMove === '3') || // Rock beats Scissors
+                (yourMove === '2' && opponentMove === '1') || // Paper beats Rock
+                (yourMove === '3' && opponentMove === '2')    // Scissors beats Paper
+            ) {
+                result = 'win';
+            } else {
+                result = 'loss';
+            }
+
+            // Update HP based on result
+            let hostHP = getGameHP(currentGame.id, currentGame.host);
+            let challengerHP = getGameHP(currentGame.id, currentGame.challenger);
+            if(checkedHP == false) {
+                if (result === 'win') {
+                    // Opponent loses HP
+                    if (isHost) {
+                        challengerHP = reduceHP(currentGame.id, currentGame.challenger);
+                    } else {
+                        hostHP = reduceHP(currentGame.id, currentGame.host);
+                    }
+                } else if (result === 'loss') {
+                    // You lose HP
+                    if (isHost) {
+                        hostHP = reduceHP(currentGame.id, currentGame.host);
+                    } else {
+                        challengerHP = reduceHP(currentGame.id, currentGame.challenger);
+                    }
+                }                
+            }
+            // Update HP display
+            updateHPDisplay(currentGame.id, currentGame.host, currentGame.challenger);
+
+            // Update UI
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'block';
+
+            // Show moves with original RPS icons for clarity (handle timeouts)
+            if (yourMove === '0') {
+                document.getElementById('yourMove').innerHTML = `<i class="fas fa-hourglass"></i> Timed Out`;
+            } else {
+                document.getElementById('yourMove').innerHTML = `<i class="fas fa-hand-${getMoveIcon(yourMove)}"></i> ${MOVE_NAMES[yourMove]}`;
+            }
+            
+            if (opponentMove === '0') {
+                document.getElementById('opponentMove').innerHTML = `<i class="fas fa-hourglass"></i> Timed Out`;
+            } else {
+                document.getElementById('opponentMove').innerHTML = `<i class="fas fa-hand-${getMoveIcon(opponentMove)}"></i> ${MOVE_NAMES[opponentMove]}`;
+            }
+
+            // Check for knockout
+            const isKnockout = hostHP === 0 || challengerHP === 0;
+            const canContinue = canRematch(currentGame.id, currentGame.host, currentGame.challenger);
+
+            // Fire fireball animation if there's a winner (not tie)
+            if (result !== 'tie' && !checkedHP) {                
+                await fireballAnimation(result === 'win');
+            }
+
+            // Set result messages
+            if (isKnockout) {
+                if ((hostHP === 0 && isHost) || (challengerHP === 0 && !isHost)) {
+                    document.getElementById('resultTitle').textContent = 'KNOCKOUT! You Lose';
+                    document.getElementById('resultMessage').textContent = 'Your Gigamon has been defeated!';
+                } else {
+                    document.getElementById('resultTitle').textContent = 'KNOCKOUT! You Win!';
+                    document.getElementById('resultMessage').textContent = 'Opponent\'s Gigamon has been defeated!';
+                }
+                // Hide rematch button, only show flee
+                const rematchBtn = document.querySelector('button[onclick="proposeRematch()"]');
+                if (rematchBtn) rematchBtn.style.display = 'none';
+            } else if (result === 'tie') {
+                document.getElementById('resultTitle').textContent = 'It\'s a Tie!';
+                document.getElementById('resultMessage').textContent = 'Same move, no HP lost this round.';
+            } else if (result === 'win') {
+                document.getElementById('resultTitle').textContent = 'You Win!';
+                document.getElementById('resultMessage').textContent = `Great strategy! Opponent loses 25 HP (${isHost ? challengerHP : hostHP}% remaining).`;
+            } else {
+                document.getElementById('resultTitle').textContent = 'You Lose';
+                document.getElementById('resultMessage').textContent = `Better luck next round! You lose 25 HP (${isHost ? hostHP : challengerHP}% remaining).`;
+            }
+
+            // Add taunt if you lost
+            if (result === 'loss' && !isKnockout) {
+                const opponentCharacter = isHost ? challengerCharacter : hostCharacter;
+                const opponentName = CHARACTER_NAMES[opponentCharacter];
+                const taunts = CHARACTER_TAUNTS[opponentCharacter] || CHARACTER_TAUNTS[0];
+                const randomTaunt = taunts[Math.floor(Math.random() * taunts.length)];
+
+                document.getElementById('tauntMessage').innerHTML = `
+                    <div class="taunt-text">${randomTaunt} ~${opponentName}</div>
+                `;
+            } else {
+                document.getElementById('tauntMessage').innerHTML = '';
+            }
+            if(checkedHP == false) {
+                updateGameStage(isKnockout ? 'Game Over - Gigamon defeated!' : 'Round complete - choose next action');
+                await loadUserData(); // Refresh balance
+            }
+            checkedHP = true;
+        }
+
+        function getMoveIcon(move) {
+            switch(move) {
+                case '1': return 'rock';
+                case '2': return 'paper';
+                case '3': return 'scissors';
+                default: return 'rock';
+            }
+        }
+
+        async function fireballAnimation(userWon) {
+            // Create fireball element
+            const fireball = document.createElement('div');
+            fireball.className = 'fireball';
+            fireball.innerHTML = '<i class="fas fa-fire"></i>';
+
+            const gameModal = document.querySelector('.modal-content.game-modal');
+            gameModal.appendChild(fireball);
+
+            // Determine start and end positions
+            const winnerImg = userWon ? 
+                (currentGame.host.toLowerCase() === userAccount.toLowerCase() ? 'hostCharacterImage' : 'challengerCharacterImage') :
+                (currentGame.host.toLowerCase() === userAccount.toLowerCase() ? 'challengerCharacterImage' : 'hostCharacterImage');
+
+            const loserImg = userWon ? 
+                (currentGame.host.toLowerCase() === userAccount.toLowerCase() ? 'challengerCharacterImage' : 'hostCharacterImage') :
+                (currentGame.host.toLowerCase() === userAccount.toLowerCase() ? 'hostCharacterImage' : 'challengerCharacterImage');
+
+            const winnerElement = document.getElementById(winnerImg);
+            const loserElement = document.getElementById(loserImg);
+
+            const winnerRect = winnerElement.getBoundingClientRect();
+            const loserRect = loserElement.getBoundingClientRect();
+            const modalRect = gameModal.getBoundingClientRect();
+
+            // Position fireball at winner's location
+            fireball.style.left = (winnerRect.left - modalRect.left + winnerRect.width / 2) + 'px';
+            fireball.style.top = (winnerRect.top - modalRect.top + winnerRect.height / 2) + 'px';
+
+            // Animate to loser's location
+            setTimeout(() => {
+                fireball.style.left = (loserRect.left - modalRect.left + loserRect.width / 2) + 'px';
+                fireball.style.top = (loserRect.top - modalRect.top + loserRect.height / 2) + 'px';
+            }, 100);
+
+            // Remove fireball and shake loser after animation
+            setTimeout(() => {
+                fireball.remove();
+                loserElement.classList.add('shake-animation');
+                setTimeout(() => {
+                    loserElement.classList.remove('shake-animation');
+                }, 2000);
+            }, 1000);
+        }
+
+        function updateGameStage(message) {
+            document.getElementById('gameStage').textContent = message;
+        }
+
+        function startGameTimers() {
+            if (gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+            }
+
+            gameTimerInterval = setInterval(() => {
+                updateTimers();
+            }, 1000);
+        }
+
+        function updateTimers() {
+            if (!currentGame) return;
+
+            const currentTime = Math.floor(Date.now() / 1000);
+
+            // Round timer
+            const roundEnd = parseInt(currentGame.startTime) + parseInt(currentGame.timeLimit);
+            const roundSecondsLeft = Math.max(0, roundEnd - currentTime);
+            document.getElementById('roundTimer').textContent = formatTime(roundSecondsLeft);
+        }
+
+        function formatTime(seconds) {
+            if (seconds <= 0) return '00:00';
+
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        async function proposeRematch() {
+            // Check if rematch is possible (both players have HP)
+            if (!canRematch(currentGame.id, currentGame.host, currentGame.challenger)) {
+                showToast('Cannot rematch - a Gigamon has been defeated!', 'error');
+                return;
+            }
+
+            try {
+                // Set local tracking variable FIRST to prevent race conditions
+                waitingForRematch = true;
+
+                updateGameStage('Proposing rematch...');
+
+                // Hide result section and show waiting immediately
+                document.getElementById('resultSection').style.display = 'none';
+                document.getElementById('waitingSection').style.display = 'block';
+
+                await contract.methods.proposeRematch(currentGame.id).send({
+                    from: userAccount,
+                    gasPrice: gasAmount,
+                    gasLimit: 300000
+                });
+
+                showToast('Rematch proposed!', 'success');
+                updateGameStage('Waiting for opponent rematch decision...');
+
+                // Continue polling to check for rematch acceptance
+                startGamePolling();
+            } catch (error) {
+                console.error('Failed to propose rematch:', error);
+                showToast('Failed to propose rematch: ' + error.message, 'error');
+                updateGameStage('Error occurred');
+
+                // Reset waiting flag on error and show result section again
+                waitingForRematch = false;
+                document.getElementById('resultSection').style.display = 'block';
+                document.getElementById('waitingSection').style.display = 'none';
+            }
+        }
+
+        function fleeGame() {
+            stopGamePolling();
+            waitingForRematch = false; // Reset rematch waiting flag
+            if (currentGame) {
+                saveGameState(currentGame.id);
+            }
+            updateGameStage('Fleeing game...');
+            showToast('You fled the battle', 'info');
+            setTimeout(() => closeGameModal(), 1000);
+        }
+
+        function resetGameForRematch() {
+            // Reset game variables for new round
+            selectedMove = null;
+            selectedSalt = null;
+            checkedHP = false;
+            // Show move selection screen again
+            document.getElementById('moveSelection').style.display = 'block';
+            document.getElementById('waitingSection').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'none';
+
+            // Update HP display
+            updateHPDisplay(currentGame.id, currentGame.host, currentGame.challenger);
+
+            // Clear move selection highlights
+            document.querySelectorAll('.move-btn').forEach(btn => btn.classList.remove('selected'));
+
+            updateGameStage('Choose your move for the new round');
+            startGamePolling();
+        }
+
+        // Utility functions
+        function formatAddress(address) {
+            return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
+        }
+
+        function showLoading(mytext="") {
+            document.getElementById('loadingSpinner').style.display = 'flex';
+            if(mytext=="") {
+                document.getElementById('loading-text').innerHTML = "Processing transaction...";
+            } else {
+                document.getElementById('loading-text').innerHTML = mytext;
+            }
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').style.display = 'none';
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : 'info'}"></i>
+                <span>${message}</span>
+            `;
+
+            document.getElementById('toastContainer').appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function initOverScroll(elem='gameModal', selector='.modal-content.game-modal') {
+          const container = document.getElementById(elem);
+          const content = container?.querySelector(selector);
+
+          if (!container || !content) {
+            console.warn('[CustomScroller] #' + elem + ' or ' + selector + ' not found');
+            return;
+          }
+
+          // Remove any old up/down arrow buttons if present
+          ['upButton', 'downButton'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) btn.remove();
+          });
+
+          const overscrollPadding = 50; // <-- extra scroll room
+
+          function adjustWidth() {
+            const vw = window.innerWidth;
+            let newWidth = container.clientWidth;
+            if (newWidth < 430) newWidth = 430;
+            if (newWidth > 700) newWidth = 700;
+            newWidth = Math.min(newWidth, vw);
+            container.style.width = newWidth + 'px';
+          }
+
+          adjustWidth();
+          window.addEventListener('resize', adjustWidth);
+
+          container.style.position = container.style.position || 'relative';
+          container.style.overflow = 'hidden';
+          content.style.position = 'relative';
+          content.style.willChange = 'transform';
+
+          const oldScroller = document.getElementById('externalScroller');
+          if (oldScroller) oldScroller.remove();
+
+          let containerHeight = container.getBoundingClientRect().height;
+          let contentHeight = content.scrollHeight + overscrollPadding;
+
+          if (contentHeight <= containerHeight) {
+            console.log('[CustomScroller] Content fits, no scrollbar needed');
+            return;
+          }
+
+          const track = document.createElement('div');
+          const thumb = document.createElement('div');
+          track.id = 'externalScroller';
+
+          function updateScrollerPosition() {
+            const rect = container.getBoundingClientRect();
+            track.style.top = `${window.scrollY + rect.top}px`;
+            track.style.left = `${window.scrollX + rect.right + 6}px`;
+            track.style.height = `${container.offsetHeight}px`;
+          }
+
+          Object.assign(track.style, {
+            position: 'absolute',
+            width: '12px',
+            background: 'rgba(255, 255, 255, 0.05)',
+            borderRadius: '6px',
+            zIndex: '999999',
+            userSelect: 'none',
+            touchAction: 'none',
+          });
+
+          let minThumbHeight = 40;
+          let thumbHeight = Math.max((containerHeight / contentHeight) * containerHeight, minThumbHeight);
+
+          Object.assign(thumb.style, {
+            width: '100%',
+            height: `${thumbHeight}px`,
+            background: 'dodgerblue',
+            borderRadius: '6px',
+            position: 'absolute',
+            top: '0px',
+            cursor: 'grab',
+            touchAction: 'none',
+          });
+
+          track.appendChild(thumb);
+          document.body.appendChild(track);
+
+          let dragging = false;
+          let startY = 0;
+          let startThumbTop = 0;
+          let scrollOffset = 0;
+          let maxScroll = contentHeight - containerHeight;
+          let maxThumbTop = containerHeight - thumbHeight;
+
+          function updateContentPosition(offset) {
+            containerHeight = container.getBoundingClientRect().height;
+            contentHeight = content.scrollHeight + overscrollPadding;
+
+            maxScroll = contentHeight - containerHeight;
+            scrollOffset = Math.min(Math.max(offset, 0), maxScroll);
+
+            content.style.transform = `translateY(${-scrollOffset}px)`;
+            updateThumbPosition();
+          }
+
+          function updateThumbPosition() {
+            maxThumbTop = containerHeight - thumbHeight;
+            const thumbTop = maxScroll === 0 ? 0 : (scrollOffset / maxScroll) * maxThumbTop;
+            thumb.style.top = `${thumbTop}px`;
+          }
+
+          thumb.addEventListener('mousedown', (e) => {
+            dragging = true;
+            startY = e.clientY;
+            startThumbTop = parseFloat(thumb.style.top) || 0;
+            thumb.style.cursor = 'grabbing';
+            e.preventDefault();
+          });
+
+          document.addEventListener('mousemove', (e) => {
+            if (!dragging) return;
+            const deltaY = e.clientY - startY;
+            let newThumbTop = Math.min(Math.max(startThumbTop + deltaY, 0), maxThumbTop);
+            const newScrollOffset = (newThumbTop / maxThumbTop) * maxScroll;
+            updateContentPosition(newScrollOffset);
+          });
+
+          document.addEventListener('mouseup', () => {
+            if (!dragging) return;
+            dragging = false;
+            thumb.style.cursor = 'grab';
+          });
+
+          thumb.addEventListener('touchstart', (e) => {
+            if (e.touches.length !== 1) return;
+            dragging = true;
+            startY = e.touches[0].clientY;
+            startThumbTop = parseFloat(thumb.style.top) || 0;
+            e.preventDefault();
+          }, { passive: false });
+
+          document.addEventListener('touchmove', (e) => {
+            if (!dragging) return;
+            const touch = e.touches[0];
+            const deltaY = touch.clientY - startY;
+            let newThumbTop = Math.min(Math.max(startThumbTop + deltaY, 0), maxThumbTop);
+            const newScrollOffset = (newThumbTop / maxThumbTop) * maxScroll;
+            updateContentPosition(newScrollOffset);
+          }, { passive: false });
+
+          document.addEventListener('touchend', () => {
+            dragging = false;
+          });
+
+          container.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            let newOffset = scrollOffset + e.deltaY;
+            updateContentPosition(newOffset);
+          }, { passive: false });
+
+          window.addEventListener('resize', () => {
+            adjustWidth();
+            updateScrollerPosition();
+
+            containerHeight = container.getBoundingClientRect().height;
+            contentHeight = content.scrollHeight + overscrollPadding;
+
+            thumbHeight = Math.max((containerHeight / contentHeight) * containerHeight, minThumbHeight);
+            maxScroll = contentHeight - containerHeight;
+            maxThumbTop = containerHeight - thumbHeight;
+
+            thumb.style.height = `${thumbHeight}px`;
+
+            updateContentPosition(scrollOffset);
+          });
+
+          window.addEventListener('scroll', updateScrollerPosition);
+
+          updateScrollerPosition();
+          updateContentPosition(scrollOffset);
+
+          // === Auto-hide scroller when container is not visible ===
+          const observer = new IntersectionObserver(([entry]) => {
+            track.style.display = entry.isIntersecting && getComputedStyle(container).display !== 'none' ? 'block' : 'none';
+          }, {
+            root: null,
+            threshold: 0,
+          });
+          observer.observe(container);
+
+          // === Mutation observer for style/display/DOM changes ===
+          const mutationObserver = new MutationObserver(() => {
+            const isVisible = container.offsetParent !== null && getComputedStyle(container).display !== 'none';
+            track.style.display = isVisible ? 'block' : 'none';
+          });
+          mutationObserver.observe(container, { attributes: true, attributeFilter: ['style', 'class'] });
+
+          console.log('[CustomScroller] Initialized with 50px overscroll');
+        }
+
+
+        // Copy to clipboard function
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('Copied to clipboard!', 'success');
+            } catch (error) {
+                console.error('Failed to copy to clipboard:', error);
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Copied to clipboard!', 'success');
+                } catch (fallbackError) {
+                    console.error('Fallback copy failed:', fallbackError);
+                    showToast('Failed to copy to clipboard', 'error');
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        // Initialize app when page loads
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        // Auto-refresh challenges every 30 seconds
+        setInterval(() => {
+            if (userAccount) {
+                refreshChallenges();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
